@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>DiamondClicker | Pixel Clicker</title>
+    <style>
+        * {
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(145deg, #0c1a1f 0%, #071015 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Courier New', 'VT323', 'Fira Code', monospace;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* Game window */
+        .game-container {
+            background: #2a2e2c;
+            background-image: repeating-linear-gradient(45deg, #1f2a24 0px, #1f2a24 2px, #2c3830 2px, #2c3830 8px);
+            border-radius: 48px;
+            padding: 28px 24px 32px;
+            box-shadow: 0 20px 35px rgba(0,0,0,0.6), inset 0 1px 4px rgba(255,255,180,0.2);
+            border: 3px solid #f5bc4e;
+        }
+
+        /* toolbar lang + reset */
+        .toolbar {
+            display: flex;
+            justify-content: flex-end;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+        .lang-btn, .reset-btn {
+            background: #1e2a24;
+            border: 2px solid #e7b13b;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 18px;
+            padding: 6px 18px;
+            border-radius: 60px;
+            color: #ffe1a0;
+            cursor: pointer;
+            transition: 0.08s linear;
+            box-shadow: 0 3px 0 #7a4c1a;
+        }
+        .lang-btn:active, .reset-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 1px 0 #7a4c1a;
+        }
+
+        /* PIXEL DIAMOND - СОВЕРШЕННО НОВЫЙ ДИЗАЙН: 8-битный кристалл */
+        .diamond-area {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            cursor: pointer;
+            transform: scale(1);
+            transition: transform 0.07s cubic-bezier(0.2, 1.2, 0.8, 1);
+            position: relative;
+        }
+        .diamond-area:active {
+            transform: scale(0.94);
+        }
+
+        .pixel-diamond {
+            width: 210px;
+            height: 210px;
+            image-rendering: crisp-edges;
+            image-rendering: pixelated;
+            image-rendering: pixelated;
+            background: #3dc2ff;
+            position: relative;
+            box-shadow: 0 10px 0 #0a4562, inset 0 -6px 0 #1e698b;
+            clip-path: polygon(50% 6%, 82% 28%, 94% 60%, 77% 88%, 50% 94%, 23% 88%, 6% 60%, 18% 28%);
+            background: linear-gradient(135deg, #8ad4ff 0%, #1f9bd0 100%);
+        }
+
+        /* пиксельные блоки (как настоящий ретро-спрайт) */
+        .pixel-diamond::before {
+            content: "██";
+            font-size: 48px;
+            letter-spacing: -8px;
+            font-family: monospace;
+            color: #ffe5a3;
+            text-shadow: 3px 3px 0 #006a9e;
+            position: absolute;
+            top: 30px;
+            left: 55px;
+            opacity: 0.7;
+            white-space: pre;
+            pointer-events: none;
+        }
+        .pixel-diamond::after {
+            content: "▒▒";
+            font-size: 68px;
+            letter-spacing: -12px;
+            font-family: monospace;
+            color: #ffffbb;
+            position: absolute;
+            bottom: 30px;
+            right: 40px;
+            opacity: 0.6;
+            text-shadow: 2px 2px 0 #0077aa;
+            pointer-events: none;
+        }
+
+        /* Доп. пиксельные блики */
+        .glint {
+            position: absolute;
+            background: #fff6cf;
+            width: 28px;
+            height: 28px;
+            top: 35px;
+            left: 70px;
+            clip-path: polygon(20% 0%, 80% 0%, 100% 40%, 80% 100%, 20% 100%, 0% 40%);
+            opacity: 0.6;
+            box-shadow: 0 0 4px gold;
+            pointer-events: none;
+        }
+
+        /* Stats panel */
+        .stats {
+            background: #101d14e0;
+            backdrop-filter: blur(6px);
+            border-radius: 50px;
+            padding: 14px 20px;
+            margin: 8px 12px 24px;
+            text-align: center;
+            border: 2px solid #f7cf6b;
+        }
+        .diamond-count {
+            font-size: 56px;
+            font-weight: bold;
+            color: #ffeaa7;
+            text-shadow: 5px 5px 0 #7a3e0a;
+            letter-spacing: 2px;
+        }
+        .per-second {
+            font-size: 22px;
+            background: #1f3929;
+            display: inline-block;
+            padding: 6px 20px;
+            border-radius: 60px;
+            margin-top: 8px;
+            color: #c9ffb2;
+        }
+        .click-value {
+            margin-top: 8px;
+            font-size: 18px;
+            background: #00000077;
+            border-radius: 30px;
+            padding: 4px 12px;
+            display: inline-block;
+        }
+
+        /* Upgrades panel */
+        .upgrades-panel {
+            background: #1e2c1be6;
+            backdrop-filter: blur(4px);
+            border-radius: 48px;
+            padding: 18px 14px;
+            margin-top: 10px;
+            border: 1px solid #f3b33d;
+        }
+        h3 {
+            margin: 0 0 15px 0;
+            font-size: 28px;
+            text-align: center;
+            color: #ffda88;
+            text-shadow: 2px 2px 0 #854c1a;
+            font-weight: bold;
+        }
+        .upgrade-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            max-height: 340px;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+        .upgrade-card {
+            background: #2a3a2a;
+            border-radius: 60px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px 18px 8px 22px;
+            border: 2px solid #efb551;
+            transition: 0.1s;
+            font-weight: bold;
+            color: #fff0cf;
+        }
+        .upgrade-info {
+            flex: 2;
+        }
+        .upgrade-name {
+            font-size: 19px;
+            letter-spacing: 0.5px;
+        }
+        .upgrade-desc {
+            font-size: 13px;
+            color: #d8e0a3;
+        }
+        .upgrade-cost {
+            background: #00000099;
+            padding: 5px 14px;
+            border-radius: 40px;
+            margin: 0 14px;
+            font-size: 20px;
+            font-family: monospace;
+            color: #ffdd77;
+        }
+        button.buy-btn {
+            background: #5e8442;
+            border: none;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 20px;
+            padding: 8px 24px;
+            border-radius: 40px;
+            color: #fef5cf;
+            cursor: pointer;
+            transition: 0.06s linear;
+            box-shadow: 0 4px 0 #2b4020;
+        }
+        button.buy-btn:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 0 #2b4020;
+        }
+        button.buy-btn.disabled {
+            opacity: 0.55;
+            pointer-events: none;
+            filter: grayscale(0.2);
+        }
+        footer {
+            text-align: center;
+            margin-top: 18px;
+            font-size: 13px;
+            color: #dac77c;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #232e1d;
+            border-radius: 8px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #e4af42;
+            border-radius: 10px;
+        }
+        @keyframes coinPop {
+            0% { transform: translate(-50%, 0px) scale(0.7); opacity: 1;}
+            100% { transform: translate(-50%, -70px) scale(1.2); opacity: 0;}
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="toolbar">
+        <button class="lang-btn" id="langToggle">🌐 EN / RU</button>
+        <button class="reset-btn" id="resetGame">💣 RESET</button>
+    </div>
+    <div class="diamond-area" id="clickDiamond">
+        <div class="pixel-diamond">
+            <div class="glint"></div>
+        </div>
+    </div>
+    <div class="stats">
+        <div class="diamond-count" id="diamondAmount">0</div>
+        <div class="per-second">💎 <span id="diamondsPerSec">0</span> <span id="secText">per second</span></div>
+        <div class="click-value">⚡ +<span id="clickPower">1</span> <span id="clickText">per click</span></div>
+    </div>
+
+    <div class="upgrades-panel">
+        <h3 id="upgradeTitle">⚡ PIXEL UPGRADES ⚡</h3>
+        <div class="upgrade-list" id="upgradeList"></div>
+        <footer id="footerText">💎 Click the crystal! Each upgrade shines brighter 💎</footer>
+    </div>
+</div>
+
+<script>
+    // ---------- ИГРОВЫЕ ДАННЫЕ ----------
+    let diamonds = 0;
+    let clickPower = 1;
+    let passiveIncome = 0;
+
+    // Апгрейды (type: click / passive)
+    const upgrades = [
+        { id: "click1", nameEN: "✨ Sharp Chisel", nameRU: "✨ Острый зубило", descEN: "+1 click power", descRU: "+1 к силе клика", baseCost: 15, type: "click", value: 1, costMulti: 1.6, count: 0 },
+        { id: "click2", nameEN: "💎 Diamond Tip", nameRU: "💎 Алмазный наконечник", descEN: "+3 click power", descRU: "+3 к силе клика", baseCost: 60, type: "click", value: 3, costMulti: 1.7, count: 0 },
+        { id: "auto1", nameEN: "⛏️ Gnome Miner", nameRU: "⛏️ Шахтёр-гном", descEN: "+1 diamond/sec", descRU: "+1 алмаз/сек", baseCost: 25, type: "passive", value: 1, costMulti: 1.5, count: 0 },
+        { id: "auto2", nameEN: "⚙️ Mechanical Pick", nameRU: "⚙️ Механическая кирка", descEN: "+4 diamond/sec", descRU: "+4 алмаз/сек", baseCost: 110, type: "passive", value: 4, costMulti: 1.55, count: 0 },
+        { id: "auto3", nameEN: "🔥 Flame Dragon", nameRU: "🔥 Пламенный дракон", descEN: "+12 diamond/sec", descRU: "+12 алмаз/сек", baseCost: 400, type: "passive", value: 12, costMulti: 1.7, count: 0 },
+        { id: "click3", nameEN: "💠 Hyper Crystal", nameRU: "💠 Гипер-кристалл", descEN: "+10 click power", descRU: "+10 к силе клика", baseCost: 500, type: "click", value: 10, costMulti: 1.8, count: 0 },
+        { id: "click4", nameEN: "🌟 Legendary Gem", nameRU: "🌟 Легендарный алмаз", descEN: "+25 click power", descRU: "+25 к силе клика", baseCost: 1400, type: "click", value: 25, costMulti: 1.9, count: 0 },
+        { id: "auto4", nameEN: "🏭 Celestial Mine", nameRU: "🏭 Небесная шахта", descEN: "+35 diamond/sec", descRU: "+35 алмаз/сек", baseCost: 1800, type: "passive", value: 35, costMulti: 1.65, count: 0 },
+        { id: "click5", nameEN: "🌀 Pixel Deity", nameRU: "🌀 Пиксельный божество", descEN: "+70 click power", descRU: "+70 к силе клика", baseCost: 4200, type: "click", value: 70, costMulti: 2.0, count: 0 },
+        { id: "auto5", nameEN: "🧙 Archmage Diamond", nameRU: "🧙 Алмазный Архимаг", descEN: "+100 diamond/sec", descRU: "+100 алмаз/сек", baseCost: 6000, type: "passive", value: 100, costMulti: 1.8, count: 0 }
+    ];
+
+    let currentLang = "EN"; // "EN" or "RU"
+
+    // ---- Вспомогательные функции локализации ----
+    function updateLocalization() {
+        // заголовок апгрейдов
+        const titleEl = document.getElementById("upgradeTitle");
+        if (currentLang === "EN") titleEl.innerText = "⚡ PIXEL UPGRADES ⚡";
+        else titleEl.innerText = "⚡ ПИКСЕЛЬНЫЕ АПГРЕЙДЫ ⚡";
+        
+        const secSpan = document.getElementById("secText");
+        if (secSpan) secSpan.innerText = currentLang === "EN" ? "per second" : "в секунду";
+        const clickSpan = document.getElementById("clickText");
+        if (clickSpan) clickSpan.innerText = currentLang === "EN" ? "per click" : "за клик";
+        
+        const footer = document.getElementById("footerText");
+        if (footer) {
+            footer.innerText = currentLang === "EN" 
+                ? "💎 Click the crystal! Each upgrade shines brighter 💎" 
+                : "💎 Кликай по кристаллу! Каждый апгрейд сверкает ярче 💎";
+        }
+        // перерисуем апгрейды чтобы обновить тексты
+        renderUpgrades();
+    }
+
+    function getUpgradeName(up) {
+        return currentLang === "EN" ? up.nameEN : up.nameRU;
+    }
+    function getUpgradeDesc(up) {
+        return currentLang === "EN" ? up.descEN : up.descRU;
+    }
+
+    // ---- Механики игры ----
+    function recalcStats() {
+        let newClick = 1;
+        let newPassive = 0;
+        upgrades.forEach(up => {
+            if (up.type === "click") newClick += up.value * up.count;
+            else if (up.type === "passive") newPassive += up.value * up.count;
+        });
+        clickPower = newClick;
+        passiveIncome = newPassive;
+        document.getElementById("clickPower").innerText = clickPower;
+        document.getElementById("diamondsPerSec").innerText = passiveIncome;
+    }
+
+    function getCurrentCost(upgrade) {
+        let cost = upgrade.baseCost * Math.pow(upgrade.costMulti, upgrade.count);
+        return Math.floor(cost);
+    }
+
+    function buyUpgrade(index) {
+        const up = upgrades[index];
+        const cost = getCurrentCost(up);
+        if (diamonds >= cost) {
+            diamonds -= cost;
+            up.count++;
+            recalcStats();
+            updateUI();
+            saveGame();
+        } else {
+            const btn = document.querySelector(`.buy-btn[data-idx='${index}']`);
+            if(btn) {
+                btn.style.transform = "translateY(2px)";
+                btn.style.backgroundColor = "#8b3c2c";
+                setTimeout(() => { if(btn) btn.style.backgroundColor = "#5e8442"; }, 150);
+            }
+        }
+    }
+
+    function renderUpgrades() {
+        const container = document.getElementById("upgradeList");
+        container.innerHTML = "";
+        upgrades.forEach((up, idx) => {
+            const cost = getCurrentCost(up);
+            const canAfford = diamonds >= cost;
+            const card = document.createElement("div");
+            card.className = "upgrade-card";
+            const infoDiv = document.createElement("div");
+            infoDiv.className = "upgrade-info";
+            infoDiv.innerHTML = `
+                <div class="upgrade-name">${getUpgradeName(up)} [${up.count}]</div>
+                <div class="upgrade-desc">${getUpgradeDesc(up)}</div>
+            `;
+            const costSpan = document.createElement("div");
+            costSpan.className = "upgrade-cost";
+            costSpan.innerText = `💎 ${cost}`;
+            const btn = document.createElement("button");
+            btn.innerText = currentLang === "EN" ? "BUY" : "КУПИТЬ";
+            btn.className = "buy-btn";
+            if (!canAfford) btn.classList.add("disabled");
+            btn.setAttribute("data-idx", idx);
+            btn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                buyUpgrade(idx);
+            });
+            card.appendChild(infoDiv);
+            card.appendChild(costSpan);
+            card.appendChild(btn);
+            container.appendChild(card);
+        });
+    }
+
+    function updateUI() {
+        document.getElementById("diamondAmount").innerText = Math.floor(diamonds);
+        document.getElementById("clickPower").innerText = clickPower;
+        document.getElementById("diamondsPerSec").innerText = passiveIncome;
+        renderUpgrades(); 
+    }
+
+    function handleClick() {
+        diamonds += clickPower;
+        updateUI();
+        saveGame();
+        // анимация алмаза + всплывашка
+        const diamondDiv = document.querySelector(".pixel-diamond");
+        if(diamondDiv) {
+            diamondDiv.style.transform = "scale(0.92)";
+            setTimeout(() => { if(diamondDiv) diamondDiv.style.transform = ""; }, 90);
+        }
+        showFloatingNumber(clickPower);
+    }
+
+    function showFloatingNumber(value) {
+        const area = document.querySelector(".diamond-area");
+        const floatSpan = document.createElement("div");
+        floatSpan.innerText = `+${value}`;
+        floatSpan.style.position = "absolute";
+        floatSpan.style.fontSize = "32px";
+        floatSpan.style.fontWeight = "bold";
+        floatSpan.style.color = "#fffbb0";
+        floatSpan.style.textShadow = "2px 2px 0 #ba6b00";
+        floatSpan.style.fontFamily = "monospace";
+        floatSpan.style.pointerEvents = "none";
+        floatSpan.style.zIndex = "200";
+        floatSpan.style.left = "50%";
+        floatSpan.style.top = "40%";
+        floatSpan.style.transform = "translate(-50%, -10px)";
+        floatSpan.style.transition = "all 0.45s ease-out";
+        floatSpan.style.opacity = "1";
+        area.style.position = "relative";
+        area.appendChild(floatSpan);
+        setTimeout(() => {
+            floatSpan.style.transform = "translate(-50%, -75px)";
+            floatSpan.style.opacity = "0";
+            setTimeout(() => floatSpan.remove(), 450);
+        }, 20);
+    }
+
+    // сохранение/загрузка
+    function saveGame() {
+        const saveData = {
+            diamonds: diamonds,
+            upgradesState: upgrades.map(up => ({ count: up.count })),
+            lang: currentLang,
+            version: 2
+        };
+        localStorage.setItem("DiamondClickerSave", JSON.stringify(saveData));
+    }
+
+    function loadGame() {
+        const raw = localStorage.getItem("DiamondClickerSave");
+        if (!raw) return false;
+        try {
+            const data = JSON.parse(raw);
+            if (data.diamonds !== undefined) diamonds = data.diamonds;
+            if (data.upgradesState && Array.isArray(data.upgradesState)) {
+                for (let i = 0; i < data.upgradesState.length && i < upgrades.length; i++) {
+                    if (data.upgradesState[i].count !== undefined) upgrades[i].count = data.upgradesState[i].count;
+                }
+            }
+            if (data.lang && (data.lang === "EN" || data.lang === "RU")) currentLang = data.lang;
+            recalcStats();
+            updateUI();
+            updateLocalization();
+            return true;
+        } catch(e) { return false; }
+    }
+
+    function resetGame() {
+        if (confirm(currentLang === "EN" ? "💢 RESET ALL? All diamonds and upgrades will be lost! 💢" : "💢 СБРОСИТЬ ВСЁ? Все алмазы и апгрейды будут потеряны! 💢")) {
+            diamonds = 0;
+            upgrades.forEach(up => up.count = 0);
+            recalcStats();
+            updateUI();
+            saveGame();
+            const msgDiv = document.createElement("div");
+            msgDiv.innerText = currentLang === "EN" ? "GAME RESET!" : "ИГРА СБРОШЕНА!";
+            msgDiv.style.position = "fixed";
+            msgDiv.style.bottom = "30%";
+            msgDiv.style.left = "50%";
+            msgDiv.style.transform = "translateX(-50%)";
+            msgDiv.style.backgroundColor = "#221f1a";
+            msgDiv.style.padding = "12px 28px";
+            msgDiv.style.borderRadius = "60px";
+            msgDiv.style.fontFamily = "monospace";
+            msgDiv.style.fontWeight = "bold";
+            msgDiv.style.color = "#ffcc77";
+            msgDiv.style.border = "2px solid gold";
+            msgDiv.style.zIndex = "999";
+            document.body.appendChild(msgDiv);
+            setTimeout(() => msgDiv.remove(), 1800);
+        }
+    }
+
+    function toggleLanguage() {
+        currentLang = currentLang === "EN" ? "RU" : "EN";
+        updateLocalization();
+        saveGame(); 
+        // обновить тексты кнопок сброса (перерисовка)
+        const resetBtn = document.getElementById("resetGame");
+        if (resetBtn) resetBtn.innerText = currentLang === "EN" ? "💣 RESET" : "💣 СБРОС";
+        const langBtn = document.getElementById("langToggle");
+        if (langBtn) langBtn.innerText = currentLang === "EN" ? "🌐 RU / EN" : "🌐 EN / RU";
+        renderUpgrades();
+    }
+
+    let passiveInterval = null;
+    function startPassive() {
+        if (passiveInterval) clearInterval(passiveInterval);
+        passiveInterval = setInterval(() =
+       
